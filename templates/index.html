@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>URL Checkpoint — Phishing Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0E1420;
+    --panel: #161F30;
+    --panel-raised: #1C2740;
+    --line: #2A3752;
+    --text: #E8EDF4;
+    --text-muted: #8291A8;
+    --safe: #2DD4BF;
+    --safe-dim: #16463F;
+    --danger: #F5A623;
+    --danger-dim: #4A3616;
+    --danger-strong: #EF4444;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-attachment: fixed;
+    background-position: center;
+  }
+
+  .veil {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at top, rgba(14,20,32,0.2) 0%, var(--bg) 65%);
+  }
+
+  header {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 56px 24px 24px;
+    text-align: center;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--safe);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 34px;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+  }
+
+  .sub {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 24px 80px;
+  }
+
+  .checkpoint {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .checkpoint::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--safe), transparent);
+    animation: sweep 3.5s linear infinite;
+    opacity: 0.7;
+  }
+
+  @keyframes sweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .field-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: #0B111C;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--safe);
+  }
+
+  input[type="text"]::placeholder {
+    color: #445168;
+  }
+
+  .row {
+    display: flex;
+    gap: 16px;
+    margin-top: 20px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .model-select {
+    flex: 0 0 auto;
+  }
+
+  select {
+    background: #0B111C;
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 13px 14px;
+    border-radius: 3px;
+    outline: none;
+  }
+
+  .url-field {
+    flex: 1 1 260px;
+  }
+
+  button {
+    background: var(--safe);
+    color: #06201C;
+    border: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 14px 22px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+
+  button:hover { filter: brightness(1.1); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  /* ---- Result panel ---- */
+
+  .result {
+    margin-top: 28px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel-raised);
+    padding: 28px;
+    animation: rise 0.35s ease;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .verdict-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+    margin-bottom: 20px;
+  }
+
+  .stamp {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    padding: 10px 18px;
+    border-radius: 3px;
+    border: 2px solid currentColor;
+    transform: rotate(-2deg);
+    display: inline-block;
+  }
+
+  .stamp.safe { color: var(--safe); background: var(--safe-dim); }
+  .stamp.danger { color: var(--danger); background: var(--danger-dim); }
+
+  .scanned-url {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    word-break: break-all;
+    max-width: 100%;
+  }
+
+  .confidence-block {
+    text-align: right;
+  }
+
+  .confidence-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .confidence-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .meter {
+    height: 4px;
+    background: #0B111C;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+    width: 140px;
+  }
+
+  .meter-fill {
+    height: 100%;
+  }
+
+  .meter-fill.safe { background: var(--safe); }
+  .meter-fill.danger { background: var(--danger); }
+
+  .log-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .log {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+  }
+
+  .log-entry {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .log-key { color: var(--text-muted); }
+  .log-val { color: var(--text); font-weight: 500; }
+  .log-val.flag { color: var(--danger); }
+
+  footer {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .checkpoint::before { animation: none; }
+    .result { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="veil">
+
+  <header>
+    <div class="eyebrow">Automated URL Inspection</div>
+    <h1>URL Checkpoint</h1>
+    <p class="sub">Paste a URL below. It's run through a trained classifier that reads structural and lexical signals — no page content is fetched, no network request is made to the site itself.</p>
+  </header>
+
+  <main>
+    <div class="checkpoint">
+      <form method="POST" action="/">
+        <label class="field-label" for="url">URL to inspect</label>
+        <div class="row">
+          <div class="url-field">
+            <input type="text" id="url" name="url" placeholder="e.g. http://paypal-secure-login.tk/verify"
+                   value="{{ result.url if result else '' }}" required autofocus>
+          </div>
+          <div class="model-select">
+            <select name="model">
+              <option value="Decision Tree" {% if result and result.model == 'Decision Tree' %}selected{% endif %}>Decision Tree</option>
+              <option value="Naive Bayes" {% if result and result.model == 'Naive Bayes' %}selected{% endif %}>Naive Bayes</option>
+            </select>
+          </div>
+          <button type="submit">Scan URL</button>
+        </div>
+      </form>
+
+      {% if result %}
+      <div class="result">
+        <div class="verdict-row">
+          <div>
+            <div class="stamp {{ 'safe' if result.prediction == 'Legitimate' else 'danger' }}">
+              {{ 'CLEARED' if result.prediction == 'Legitimate' else 'FLAGGED' }}
+            </div>
+            <div class="scanned-url" style="margin-top:10px;">{{ result.url }}</div>
+          </div>
+          {% if result.confidence %}
+          <div class="confidence-block">
+            <div class="confidence-value">{{ result.confidence }}%</div>
+            <div class="confidence-label">Model confidence</div>
+            <div class="meter">
+              <div class="meter-fill {{ 'safe' if result.prediction == 'Legitimate' else 'danger' }}"
+     data-confidence="{{ result.confidence }}"></div>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="log-title">Extracted signals · {{ result.model }}</div>
+        <div class="log">
+          {% for key, val in result.features.items() %}
+          <div class="log-entry">
+            <span class="log-key">{{ key.replace('_', ' ') }}</span>
+            <span class="log-val {% if val == 1 and (key.startswith('has_') or key == 'suspicious_tld') %}flag{% endif %}">
+              {{ "%.3f"|format(val) if val is float else val }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer>
+    Decision Tree · Naive Bayes — trained on lexical URL features · Flask + Scikit-learn
+  </footer>
+
+</div>
+<script>
+  document.querySelectorAll('.meter-fill[data-confidence]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-confidence') + '%';
+  });
+</script>
+</body>
+</html>
